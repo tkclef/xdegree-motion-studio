@@ -25,10 +25,12 @@ from typing import Any
 from . import __version__
 from .capture.pipeline import CapturePipeline
 from .capture.sources import FrameSource, open_source, probe_cameras
-from .draw import Hud, draw_hud, draw_pose
+from .draw import Hud, draw_hands, draw_hud, draw_pose
 from .errors import XdmsError
 from .pose import create_estimator
 from .pose.base import PoseEstimator
+from .pose.hands import HandEstimator, HandResult, create_hand_estimator
+from .serialization.hands import HandsWriter, make_hand_record
 from .serialization.records import make_frame_record
 from .serialization.session import SessionWriter, new_session_dir
 from .tracking.quality import FpsMeter, QualityTracker
@@ -51,6 +53,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="'synthetic' is a TEST-ONLY generator that ignores the image")
     p.add_argument("--model", metavar="PATH", help="path to pose_landmarker_*.task")
     p.add_argument("--variant", default="full", choices=["lite", "full", "heavy"])
+    p.add_argument("--hands", action="store_true",
+                   help="also track hands/fingers (21 points per hand; needs hand_landmarker.task, slower)")
+    p.add_argument("--hand-model", metavar="PATH", help="path to hand_landmarker.task")
     p.add_argument("--record", metavar="DIR", help="record a session into a new folder under DIR")
     p.add_argument("--record-on-start", action="store_true",
                    help="with a display, start recording immediately (otherwise press r)")
@@ -67,10 +72,16 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 class Runner:
-    def __init__(self, args: argparse.Namespace, source: FrameSource, estimator: PoseEstimator) -> None:
+    def __init__(self, args: argparse.Namespace, source: FrameSource, estimator: PoseEstimator,
+                 hand_estimator: HandEstimator | None = None) -> None:
         self.args = args
         self.source = source
         self.estimator = estimator
+        self.hand_estimator = hand_estimator
+        self.hands_writer: HandsWriter | None = None
+        self.last_hands = HandResult([])
+        self.hand_frames = 0
+        self.hand_frames_with_hands = 0
         self.pipeline = CapturePipeline(source)
         self.quality = QualityTracker(threshold=args.conf_threshold)
         self.fps_in = FpsMeter()
@@ -91,6 +102,11 @@ class Runner:
         self.writer = SessionWriter(d, source=self.source.info.to_manifest(),
                                     estimator=self.estimator.info.to_manifest())
         self._rec_frame_index = 0
+        if self.hand_estimator is not None:
+            self.hands_writer = HandsWriter(d)
+            self.writer.manifest["hands"] = {"enabled": True, "estimator": self.hand_estimator.info.to_manifest(),
+                                             "file": "hands.ndjson", "handedness": "performer_own_side"}
+            self.writer._write_manifest()
         self._rec_dropped_at_start = self.pipeline.stats.frames_dropped
         print(f"[rec] recording to {d}", file=sys.stderr)
 
@@ -98,6 +114,9 @@ class Runner:
         if not self.writer:
             return
         dropped = self.pipeline.stats.frames_dropped - self._rec_dropped_at_start
+        if self.hands_writer:
+            self.hands_writer.close()
+            self.hands_writer = None
         d = self.writer.close(interrupted=interrupted, frames_dropped=dropped,
                               mean_processing_fps=self._mean_fps())
         self.sessions.append(str(d))
@@ -131,11 +150,18 @@ class Runner:
             result = self.estimator.estimate(frame.image_bgr, frame.t_capture_ns)
             t_done = time.monotonic_ns()
             self.quality.update(result)
+            if self.hand_estimator is not None:
+                self.last_hands = self.hand_estimator.estimate(frame.image_bgr, frame.t_capture_ns)
+                self.hand_frames += 1
+                self.hand_frames_with_hands += int(bool(self.last_hands.hands))
             if self.writer:
                 rec = make_frame_record(frame_index=self._rec_frame_index,
                                         source_frame_index=frame.source_frame_index,
                                         t_capture_ns=frame.t_capture_ns, result=result, t_processed_ns=t_done)
                 self.writer.write(rec)
+                if self.hands_writer:
+                    self.hands_writer.write(make_hand_record(frame_index=self._rec_frame_index,
+                                                             t_capture_ns=frame.t_capture_ns, result=self.last_hands))
                 self._rec_frame_index += 1
             self.frame_index += 1
             if self.display:
@@ -146,6 +172,8 @@ class Runner:
                 if img.shape[1] < dw:  # upscale first so the skeleton and text are drawn crisp at display size
                     img = cv2.resize(img, (dw, round(dw * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_LINEAR)
                 draw_pose(img, result, mirror=self.mirror)
+                if self.hand_estimator is not None:
+                    draw_hands(img, self.last_hands, mirror=self.mirror)
                 draw_hud(img, self._hud())
                 cv2.imshow(WINDOW, img)
                 key = cv2.waitKey(1) & 0xFF
@@ -169,12 +197,16 @@ class Runner:
                    frames_dropped=self.pipeline.stats.frames_dropped, queue_depth=self.pipeline.queue_depth(),
                    detected=self.quality.last_detected, low_conf=self.quality.last_low_conf,
                    recording=self.writer is not None, estimator_name=self.estimator.info.name,
-                   synthetic=self.estimator.info.name.startswith("synthetic"))
+                   synthetic=self.estimator.info.name.startswith("synthetic"),
+                   hands_enabled=self.hand_estimator is not None,
+                   hands_seen=[h.handedness for h in self.last_hands.hands])
 
     def shutdown(self, *, interrupted: bool) -> None:
         self.stop_recording(interrupted=interrupted)
         self.pipeline.stop()
         self.estimator.close()
+        if self.hand_estimator is not None:
+            self.hand_estimator.close()
         if self.display:
             import cv2
             cv2.destroyAllWindows()
@@ -190,6 +222,8 @@ class Runner:
             "mean_processing_fps": round(self._mean_fps(), 2),
             "source": self.source.info.to_manifest(),
             "estimator": self.estimator.info.to_manifest(),
+            "hand_frames": self.hand_frames,
+            "hand_frames_with_hands": self.hand_frames_with_hands,
             "sessions": self.sessions,
         }
 
@@ -209,15 +243,18 @@ def main(argv: list[str] | None = None) -> int:
     if args.record:
         Path(args.record).mkdir(parents=True, exist_ok=True)
 
-    source = estimator = runner = None
+    source = estimator = hand_estimator = runner = None
     interrupted = False
     exit_code = 0
     prev_sigint = signal.getsignal(signal.SIGINT)
     try:
         estimator = create_estimator(args.estimator, model_path=args.model, variant=args.variant)
+        if args.hands:
+            hand_estimator = create_hand_estimator("synthetic" if args.estimator == "synthetic" else "mediapipe",
+                                                   model_path=args.hand_model)
         source = open_source(camera=args.camera, video=args.video, backend=args.backend,
                              width=args.width, height=args.height, fps=args.fps)
-        runner = Runner(args, source, estimator)
+        runner = Runner(args, source, estimator, hand_estimator)
 
         def _on_sigint(signum: int, frame: object) -> None:
             nonlocal interrupted
@@ -243,6 +280,8 @@ def main(argv: list[str] | None = None) -> int:
                 source.close()
             if estimator is not None:
                 estimator.close()
+            if hand_estimator is not None:
+                hand_estimator.close()
     if interrupted and exit_code == 0:
         exit_code = 130
     if runner is not None and args.summary_json:

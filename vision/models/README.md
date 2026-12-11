@@ -7,6 +7,7 @@ The app **never downloads models at runtime**. Put model files here manually. Mo
 | `pose_landmarker_full.task` | **Default** | Google MediaPipe, Pose Landmarker model page (MediaPipe Solutions guide → Pose landmark detection → Models) |
 | `pose_landmarker_lite.task` | Faster, less accurate (`--variant lite`) | same page |
 | `pose_landmarker_heavy.task` | Slowest, most accurate (`--variant heavy`) | same page |
+| `hand_landmarker.task` | Finger tracking (`--hands`): 21 points per hand, up to 2 hands | MediaPipe Hand Landmarker model page |
 
 Steps:
 1. Download the `.task` file(s) from the official MediaPipe page and save them in this folder.
@@ -20,3 +21,10 @@ Every recorded session stores the model **file name and SHA-256**, so you can al
 | Model file | SHA-256 | Licence (verify) | Date added |
 |---|---|---|---|
 | *(none yet)* | | | |
+
+Direct download link (PowerShell, from the repo root; not tested from Claude's workspace, which blocks that host):
+
+```powershell
+Invoke-WebRequest -Uri "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task" -OutFile "vision\models\hand_landmarker.task"
+```
+Use `--hand-model PATH` or `XDMS_HAND_MODEL` to point elsewhere.

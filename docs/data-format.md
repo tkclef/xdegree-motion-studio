@@ -6,6 +6,7 @@ A session is a folder:
 2026-11-30_1804_take01.xdms/
   manifest.json        # shared/schemas/session-manifest.schema.json
   frames.ndjson        # one frame record per line, shared/schemas/frame-record.schema.json
+  hands.ndjson         # optional (--hands): one record per body frame, shared/schemas/hand-record.schema.json
   source/              # optional: copy of the input video (only if the user opts in)
   exports/             # BVH etc. (Phase 5+)
 ```
@@ -46,3 +47,13 @@ It is append-only, human-readable and diffable, and it survives crashes. On reop
 3. Arrays have exactly 33 rows of 5 finite numbers. Visibility and presence are in [0,1].
 4. The manifest `stats.frame_count` matches the line count when `status=complete`.
 5. Any violation produces a readable error naming the file, line and rule. A file is never half-loaded silently.
+
+## Hands (optional, `hands.ndjson`)
+
+One line per **body** frame with the same `frame_index` and `t_capture_ns` (so sync is explicit), each holding 0-2 hands:
+`{"frame_index":0,"t_capture_ns":0,"hands":[{"handedness":"right","score":0.98,"image_landmarks":[[x,y,z]*21],"world_landmarks":[[x,y,z]*21]}]}`
+
+- `handedness` is the **performer's own** hand (MediaPipe's mirrored-image labels are swapped).
+- `image_landmarks`: normalized, unmirrored, z relative. `world_landmarks`: canonical axes, metres, **hand-centred** (not body-relative), **estimated**.
+- `hands: []` means no hand was detected. Positions are never invented. Loading checks every hand line against its body frame (`hands_match_body`). A cut-off final line is tolerated.
+- The manifest gains `"hands": {"enabled": true, "estimator": {...model name, SHA-256...}}`.

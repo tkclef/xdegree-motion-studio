@@ -9,7 +9,7 @@ Project licence: **to be decided by the owner** (currently all rights reserved).
 | mediapipe | 0.10.32 | Apache-2.0 | Tasks API (PoseLandmarker) |
 | Pose Landmarker model (`.task`) | not bundled | Per Google model card, **verify** | Supplied manually; see vision/models/README.md |
 | opencv-python | 5.0.0.93 | Apache-2.0 | Wheel bundles FFmpeg (LGPL-2.1). Codec patent review needed before distribution. |
-| numpy | 2.5.3 | BSD-3-Clause | |
+| numpy | 2.5.3 (Python >=3.12) or 2.4.6 (3.11) | BSD-3-Clause | |
 | jsonschema | 4.26.0 | MIT | |
 | referencing | 0.37.0 | MIT | |
 | pytest (dev) | 9.1.1 | MIT | dev only |

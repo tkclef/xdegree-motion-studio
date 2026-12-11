@@ -36,6 +36,13 @@ Open the repo folder (**File → Open Folder**) and accept the recommended exten
 
 **No model yet?** Add `--estimator synthetic` to exercise the whole pipeline. It draws a **fake waving skeleton** that ignores the image. It is labelled "SYNTHETIC TEST DATA" on screen and in the session file.
 
+### Finger tracking (`--hands`)
+```powershell
+# one-time: download the hand model (see vision\models\README.md)
+scripts\run_dev.ps1 --camera 0 --hands --record sessions
+```
+Tracks up to two hands, 21 points each (every finger joint), drawn in per-finger colours with an `L`/`R` tag. `L`/`R` is **your own** left/right hand. Check it once by raising your right hand. Recorded to `hands.ndjson` next to the body data, synced frame by frame. Hands cost extra CPU, so expect a lower frame rate. Tips for sign language: face the camera, keep both hands in view, good light, plain background, and avoid fully overlapping fingers.
+
 ### What you see
 - Skeleton coloured by per-joint visibility: green ≥ 0.8, amber ≥ 0.5, red < 0.5.
 - HUD: input FPS, processed FPS, frames dropped, queue depth, person detected/not, list of low-confidence joints, REC indicator.

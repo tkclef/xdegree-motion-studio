@@ -16,6 +16,7 @@ from referencing import Registry, Resource
 FRAME = "frame-record.schema.json"
 MANIFEST = "session-manifest.schema.json"
 IPC = "ipc-message.schema.json"
+HAND = "hand-record.schema.json"
 
 
 def schema_dir() -> Path:

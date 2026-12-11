@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Setup (create .venv and install dependencies)",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\setup_windows.ps1",
+      "problemMatcher": []
+    },
+    {
+      "label": "Run tests",
+      "type": "shell",
+      "command": "powershell -ExecutionPolicy Bypass -File scripts\\run_dev.ps1 -Test",
+      "group": {"kind": "test", "isDefault": true},
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint (ruff) + type check (mypy)",
+      "type": "shell",
+      "command": "..\\.venv\\Scripts\\python.exe -m ruff check src tests; ..\\.venv\\Scripts\\python.exe -m mypy src",
+      "options": {"cwd": "${workspaceFolder}/vision"},
+      "problemMatcher": []
+    },
+    {
+      "label": "Regenerate synthetic sample session",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python.exe scripts\\make_sample_session.py",
+      "problemMatcher": []
+    }
+  ]
+}

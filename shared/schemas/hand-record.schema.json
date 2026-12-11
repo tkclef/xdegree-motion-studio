@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:xdms:hand-record:1",
+  "title": "xDMS hand record v1",
+  "description": "One line of hands.ndjson. Exactly one record per body frame (same frame_index and t_capture_ns); 'hands' is empty when no hand was detected.",
+  "type": "object",
+  "required": ["frame_index", "t_capture_ns", "hands"],
+  "additionalProperties": true,
+  "$defs": {
+    "point": {"type": "array", "items": {"type": "number"}, "minItems": 3, "maxItems": 3},
+    "points21": {"type": "array", "items": {"$ref": "#/$defs/point"}, "minItems": 21, "maxItems": 21},
+    "hand": {
+      "type": "object",
+      "required": ["handedness", "score", "image_landmarks", "world_landmarks"],
+      "properties": {
+        "handedness": {"enum": ["left", "right"], "description": "The performer's own hand"},
+        "score": {"type": "number", "minimum": 0, "maximum": 1},
+        "image_landmarks": {"$ref": "#/$defs/points21", "description": "Normalized image coords, unmirrored, z relative"},
+        "world_landmarks": {"$ref": "#/$defs/points21", "description": "Canonical axes, metres, hand-centred, ESTIMATED"}
+      }
+    }
+  },
+  "properties": {
+    "frame_index": {"type": "integer", "minimum": 0},
+    "t_capture_ns": {"type": "integer", "minimum": 0},
+    "hands": {"type": "array", "items": {"$ref": "#/$defs/hand"}, "maxItems": 2}
+  }
+}

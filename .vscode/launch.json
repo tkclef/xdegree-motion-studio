@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "inputs": [
+    {"id": "cameraIndex", "type": "promptString", "description": "Webcam index (see 'List cameras')", "default": "0"},
+    {"id": "videoPath", "type": "promptString", "description": "Full path to a video file", "default": "C:\\clips\\me.mp4"}
+  ],
+  "configurations": [
+    {
+      "name": "Webcam - real tracking (records to sessions/, press r)",
+      "type": "debugpy", "request": "launch", "module": "xdms_vision.prototype",
+      "args": ["--camera", "${input:cameraIndex}", "--record", "sessions"],
+      "cwd": "${workspaceFolder}", "env": {"PYTHONPATH": "${workspaceFolder}/vision/src"}, "console": "integratedTerminal"
+    },
+    {
+      "name": "Webcam - synthetic skeleton (no model needed)",
+      "type": "debugpy", "request": "launch", "module": "xdms_vision.prototype",
+      "args": ["--camera", "${input:cameraIndex}", "--estimator", "synthetic", "--record", "sessions"],
+      "cwd": "${workspaceFolder}", "env": {"PYTHONPATH": "${workspaceFolder}/vision/src"}, "console": "integratedTerminal"
+    },
+    {
+      "name": "Video file - real tracking (records immediately)",
+      "type": "debugpy", "request": "launch", "module": "xdms_vision.prototype",
+      "args": ["--video", "${input:videoPath}", "--record", "sessions", "--record-on-start"],
+      "cwd": "${workspaceFolder}", "env": {"PYTHONPATH": "${workspaceFolder}/vision/src"}, "console": "integratedTerminal"
+    },
+    {
+      "name": "List cameras",
+      "type": "debugpy", "request": "launch", "module": "xdms_vision.prototype",
+      "args": ["--list-cameras"],
+      "cwd": "${workspaceFolder}", "env": {"PYTHONPATH": "${workspaceFolder}/vision/src"}, "console": "integratedTerminal"
+    }
+  ]
+}
