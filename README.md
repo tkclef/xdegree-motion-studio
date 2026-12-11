@@ -26,7 +26,13 @@ scripts\run_dev.ps1 --video C:\clips\walk.mp4 --no-display --record sessions --s
 
 Linux/macOS equivalent: `python -m venv .venv && . .venv/bin/activate && pip install -r vision/requirements-dev.txt && pip install -e vision`, then `cd vision && pytest`, then `python -m xdms_vision.prototype ...`.
 
-**Window keys:** `q`/`Esc` quit · `r` start/stop recording (needs `--record DIR`) · `m` mirror the preview (display only; recorded data is never mirrored).
+### Using VS Code
+Open the repo folder (**File → Open Folder**) and accept the recommended extensions. Then:
+- **Terminal → Run Task → Setup** (first time only). Afterwards, choose the `.venv` interpreter if VS Code asks.
+- **Testing** panel (flask icon): run or debug individual tests.
+- **Run and Debug** panel (F5): *Webcam – real tracking*, *Webcam – synthetic skeleton*, *Video file*, *List cameras*. Breakpoints work.
+
+**Window keys:** `q`/`Esc` quit · `r` start/stop recording (needs `--record DIR`) · `m` mirror the preview (display only; recorded data is never mirrored) · `f` fullscreen. Preview width: `--display-width 1600`.
 
 **No model yet?** Add `--estimator synthetic` to exercise the whole pipeline. It draws a **fake waving skeleton** that ignores the image. It is labelled "SYNTHETIC TEST DATA" on screen and in the session file.
 

@@ -6,7 +6,7 @@ Examples:
     python -m xdms_vision.prototype --list-cameras
     python -m xdms_vision.prototype --video clip.mp4 --no-display --record out/ --summary-json -
 
-Keys in the window: q / Esc quit, r start/stop recording, m toggle mirror (display only).
+Keys in the window: q / Esc quit, r start/stop recording, m toggle mirror (display only), f toggle fullscreen.
 
 Exit codes: 0 ok, 1 internal error, 2 usage, 3 source unavailable, 4 model load failed, 5 decode error,
 6 session format error, 130 interrupted by Ctrl-C (session still finalised).
@@ -56,6 +56,8 @@ def build_parser() -> argparse.ArgumentParser:
                    help="with a display, start recording immediately (otherwise press r)")
     p.add_argument("--take", default="take", help="name used in the session folder")
     p.add_argument("--no-display", action="store_true", help="headless: no window (recording starts at once)")
+    p.add_argument("--display-width", type=int, default=1280, metavar="PX",
+                   help="preview window width in pixels (default 1280; display only, recordings are unaffected)")
     p.add_argument("--mirror", action="store_true", help="mirror the preview (display only; data stays unmirrored)")
     p.add_argument("--max-frames", type=int, help="stop after N processed frames")
     p.add_argument("--conf-threshold", type=float, default=0.5, help="visibility below this is 'low confidence'")
@@ -114,8 +116,13 @@ class Runner:
         if self.args.record and (not self.display or self.args.record_on_start):
             self.start_recording()
         self.pipeline.start()
+        self.fullscreen = False
         if self.display:
             cv2.namedWindow(WINDOW, cv2.WINDOW_NORMAL)
+            w, h = self.source.info.width, self.source.info.height
+            if w > 0 and h > 0:
+                dw = max(320, self.args.display_width)
+                cv2.resizeWindow(WINDOW, dw, round(dw * h / w))
         while not self.stop_requested:
             frame = self.pipeline.get()
             if frame is None:
@@ -135,6 +142,9 @@ class Runner:
                 img = frame.image_bgr.copy()
                 if self.mirror:
                     img = cv2.flip(img, 1)
+                dw = max(320, self.args.display_width)
+                if img.shape[1] < dw:  # upscale first so the skeleton and text are drawn crisp at display size
+                    img = cv2.resize(img, (dw, round(dw * img.shape[0] / img.shape[1])), interpolation=cv2.INTER_LINEAR)
                 draw_pose(img, result, mirror=self.mirror)
                 draw_hud(img, self._hud())
                 cv2.imshow(WINDOW, img)
@@ -145,6 +155,10 @@ class Runner:
                     self.stop_recording() if self.writer else self.start_recording()
                 if key == ord("m"):
                     self.mirror = not self.mirror
+                if key == ord("f"):
+                    self.fullscreen = not self.fullscreen
+                    cv2.setWindowProperty(WINDOW, cv2.WND_PROP_FULLSCREEN,
+                                          cv2.WINDOW_FULLSCREEN if self.fullscreen else cv2.WINDOW_NORMAL)
                 if cv2.getWindowProperty(WINDOW, cv2.WND_PROP_VISIBLE) < 1:
                     break
             if self.args.max_frames and self.frame_index >= self.args.max_frames:
