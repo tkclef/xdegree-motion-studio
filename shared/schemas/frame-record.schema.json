@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:xdms:frame-record:1",
+  "title": "xDMS frame record v1",
+  "description": "One processed frame. Used as a line in frames.ndjson and as the payload of the pose_result IPC message.",
+  "type": "object",
+  "required": ["frame_index", "source_frame_index", "t_capture_ns", "detected", "image_landmarks", "world_landmarks"],
+  "additionalProperties": true,
+  "$defs": {
+    "row": {
+      "type": "array",
+      "description": "[x, y, z, visibility, presence]",
+      "prefixItems": [
+        {"type": "number"}, {"type": "number"}, {"type": "number"},
+        {"type": "number", "minimum": 0, "maximum": 1},
+        {"type": "number", "minimum": 0, "maximum": 1}
+      ],
+      "minItems": 5, "maxItems": 5
+    },
+    "landmarks33": {"type": "array", "items": {"$ref": "#/$defs/row"}, "minItems": 33, "maxItems": 33}
+  },
+  "properties": {
+    "frame_index": {"type": "integer", "minimum": 0},
+    "source_frame_index": {"type": "integer", "minimum": 0},
+    "t_capture_ns": {"type": "integer", "minimum": 0, "description": "Monotonic, session-relative capture time"},
+    "t_processed_ns": {"type": "integer", "minimum": 0, "description": "Diagnostics only; never capture time"},
+    "detected": {"type": "boolean"},
+    "image_landmarks": {"oneOf": [{"$ref": "#/$defs/landmarks33"}, {"type": "null"}],
+      "description": "Normalized image coords, origin top-left, +y down, unmirrored; z is MediaPipe relative depth (unitless)"},
+    "world_landmarks": {"oneOf": [{"$ref": "#/$defs/landmarks33"}, {"type": "null"}],
+      "description": "Canonical xDMS frame: right-handed, +Y up, +Z toward camera, metres, hip-midpoint origin. ESTIMATED (monocular)."}
+  },
+  "if": {"properties": {"detected": {"const": true}}},
+  "then": {"properties": {"image_landmarks": {"type": "array"}, "world_landmarks": {"type": "array"}}},
+  "else": {"properties": {"image_landmarks": {"type": "null"}, "world_landmarks": {"type": "null"}}}
+}

@@ -1,0 +1,80 @@
+{
+  "schema": "xdms.session/1",
+  "session_id": "sample-synthetic-wave",
+  "created_utc": "2026-12-01T00:00:00Z",
+  "status": "complete",
+  "app": {
+    "name": "xDegree Motion Studio",
+    "version": "0.1.0"
+  },
+  "estimator": {
+    "name": "synthetic_test_generator",
+    "model_file": "(none)",
+    "model_sha256": "245236c8d365b4ce7fe07dd4dc94f429d6209f3930dc38e1bba75337e9b43661",
+    "library_version": "0.1.0"
+  },
+  "source": {
+    "kind": "video",
+    "path": "(synthetic)",
+    "width": 1280,
+    "height": 720,
+    "nominal_fps": 30.0,
+    "frame_count": 90
+  },
+  "landmark_set": {
+    "id": "mediapipe_pose_33",
+    "names": [
+      "nose",
+      "left_eye_inner",
+      "left_eye",
+      "left_eye_outer",
+      "right_eye_inner",
+      "right_eye",
+      "right_eye_outer",
+      "left_ear",
+      "right_ear",
+      "mouth_left",
+      "mouth_right",
+      "left_shoulder",
+      "right_shoulder",
+      "left_elbow",
+      "right_elbow",
+      "left_wrist",
+      "right_wrist",
+      "left_pinky",
+      "right_pinky",
+      "left_index",
+      "right_index",
+      "left_thumb",
+      "right_thumb",
+      "left_hip",
+      "right_hip",
+      "left_knee",
+      "right_knee",
+      "left_ankle",
+      "right_ankle",
+      "left_heel",
+      "right_heel",
+      "left_foot_index",
+      "right_foot_index"
+    ]
+  },
+  "coordinates": {
+    "frame": "xdms_canonical_v1",
+    "units": "metres",
+    "up": "+Y",
+    "handedness": "right",
+    "origin": "hip_midpoint",
+    "world_3d": "estimated_monocular",
+    "image_mirrored": false
+  },
+  "calibration": {
+    "type": "none"
+  },
+  "stats": {
+    "frame_count": 90,
+    "detected_count": 87,
+    "frames_dropped": 0,
+    "duration_ns": 2966666667
+  }
+}

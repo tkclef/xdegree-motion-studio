@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+# model binaries are supplied manually (see vision/models/README.md)
+vision/models/*.task
+vision/models/*.tflite
+# user recordings
+sessions/

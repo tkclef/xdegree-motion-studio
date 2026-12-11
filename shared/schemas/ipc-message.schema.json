@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:xdms:ipc-message:1",
+  "title": "xDMS IPC envelope v1",
+  "type": "object",
+  "required": ["v", "type", "seq", "t_send_ns", "payload"],
+  "properties": {
+    "v": {"const": 1},
+    "type": {"enum": ["hello", "hello_ack", "list_sources", "sources", "select_source", "source_info",
+      "start_capture", "stop_capture", "pose_result", "preview_frame", "status", "error",
+      "ping", "pong", "shutdown", "shutdown_ack"]},
+    "seq": {"type": "integer", "minimum": 0},
+    "re": {"type": ["integer", "null"]},
+    "t_send_ns": {"type": "integer", "minimum": 0},
+    "payload": {"type": "object"}
+  },
+  "allOf": [
+    {"if": {"properties": {"type": {"const": "hello"}}},
+     "then": {"properties": {"payload": {"required": ["token", "client_version"]}}}},
+    {"if": {"properties": {"type": {"const": "select_source"}}},
+     "then": {"properties": {"payload": {"oneOf": [
+       {"required": ["kind", "index"], "properties": {"kind": {"const": "camera"}, "index": {"type": "integer", "minimum": 0}}},
+       {"required": ["kind", "path"], "properties": {"kind": {"const": "video"}, "path": {"type": "string", "minLength": 1}}}]}}}},
+    {"if": {"properties": {"type": {"const": "pose_result"}}},
+     "then": {"properties": {"payload": {"$ref": "urn:xdms:frame-record:1"}}}},
+    {"if": {"properties": {"type": {"const": "status"}}},
+     "then": {"properties": {"payload": {"required": ["state", "fps_in", "fps_processed", "frames_dropped"],
+       "properties": {"state": {"enum": ["idle", "opening", "capturing", "eos", "stopping"]}}}}}},
+    {"if": {"properties": {"type": {"const": "error"}}},
+     "then": {"properties": {"payload": {"required": ["code", "message", "recoverable"],
+       "properties": {"code": {"enum": ["AUTH", "PROTOCOL_MISMATCH", "BUSY", "BAD_REQUEST", "SOURCE_UNAVAILABLE",
+         "DECODE_ERROR", "MODEL_LOAD_FAILED", "BACKPRESSURE", "INTERNAL"]}}}}}}
+  ]
+}

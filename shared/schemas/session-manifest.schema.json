@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:xdms:session-manifest:1",
+  "title": "xDMS session manifest v1",
+  "type": "object",
+  "required": ["schema", "session_id", "created_utc", "status", "app", "estimator", "source", "landmark_set", "coordinates", "calibration"],
+  "properties": {
+    "schema": {"const": "xdms.session/1"},
+    "session_id": {"type": "string", "minLength": 1},
+    "created_utc": {"type": "string", "format": "date-time"},
+    "status": {"enum": ["recording", "complete", "interrupted"]},
+    "app": {
+      "type": "object", "required": ["name", "version"],
+      "properties": {"name": {"type": "string"}, "version": {"type": "string"}}
+    },
+    "estimator": {
+      "type": "object", "required": ["name", "model_file", "model_sha256", "library_version"],
+      "properties": {
+        "name": {"type": "string"},
+        "variant": {"enum": ["lite", "full", "heavy"]},
+        "model_file": {"type": "string"},
+        "model_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "library_version": {"type": "string"}
+      }
+    },
+    "source": {
+      "oneOf": [
+        {"type": "object", "required": ["kind", "index", "width", "height"],
+         "properties": {"kind": {"const": "camera"}, "index": {"type": "integer", "minimum": 0},
+           "backend": {"type": "string"}, "name": {"type": "string"},
+           "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+           "nominal_fps": {"type": "number", "exclusiveMinimum": 0}}},
+        {"type": "object", "required": ["kind", "path", "width", "height", "nominal_fps"],
+         "properties": {"kind": {"const": "video"}, "path": {"type": "string"},
+           "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+           "width": {"type": "integer", "minimum": 1}, "height": {"type": "integer", "minimum": 1},
+           "nominal_fps": {"type": "number", "exclusiveMinimum": 0},
+           "frame_count": {"type": "integer", "minimum": 0}}}
+      ]
+    },
+    "landmark_set": {
+      "type": "object", "required": ["id", "names"],
+      "properties": {"id": {"const": "mediapipe_pose_33"},
+        "names": {"type": "array", "items": {"type": "string"}, "minItems": 33, "maxItems": 33}}
+    },
+    "coordinates": {
+      "type": "object", "required": ["frame", "units", "up", "handedness", "origin", "world_3d"],
+      "properties": {
+        "frame": {"const": "xdms_canonical_v1"},
+        "units": {"const": "metres"},
+        "up": {"const": "+Y"},
+        "handedness": {"const": "right"},
+        "origin": {"const": "hip_midpoint"},
+        "world_3d": {"const": "estimated_monocular"},
+        "image_mirrored": {"const": false}
+      }
+    },
+    "calibration": {
+      "type": "object", "required": ["type"],
+      "properties": {"type": {"enum": ["none"]}}
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "frame_count": {"type": "integer", "minimum": 0},
+        "detected_count": {"type": "integer", "minimum": 0},
+        "frames_dropped": {"type": "integer", "minimum": 0},
+        "duration_ns": {"type": "integer", "minimum": 0},
+        "mean_processing_fps": {"type": "number", "minimum": 0}
+      }
+    }
+  },
+  "if": {"properties": {"status": {"const": "complete"}}},
+  "then": {"required": ["stats"]}
+}
