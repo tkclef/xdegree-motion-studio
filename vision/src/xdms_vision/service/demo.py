@@ -29,6 +29,7 @@ def main(argv: list[str] | None = None) -> int:
     src.add_argument("--camera", type=int)
     src.add_argument("--video")
     ap.add_argument("--backend", default="any")
+    ap.add_argument("--flip", action="store_true", help="un-mirror the camera (flip frames before tracking)")
     ap.add_argument("--estimator", default="mediapipe", choices=["mediapipe", "synthetic"])
     ap.add_argument("--model")
     ap.add_argument("--hands", action="store_true")
@@ -62,6 +63,8 @@ def main(argv: list[str] | None = None) -> int:
             print("hello_ack:", json.dumps(c.hello_ack["payload"]))  # type: ignore[index]
             spec = ({"kind": "camera", "index": args.camera, "backend": args.backend} if args.camera is not None
                     else {"kind": "video", "path": args.video})
+            if args.flip:
+                spec["flip_horizontal"] = True
             c.send("select_source", spec)
             info = c.expect({"source_info"})["payload"]
             print(f"source: {info['kind']} {info['width']}x{info['height']} @ {info['nominal_fps']:.1f} fps")

@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-display", action="store_true", help="headless: no window (recording starts at once)")
     p.add_argument("--display-width", type=int, default=1280, metavar="PX",
                    help="preview window width in pixels (default 1280; display only, recordings are unaffected)")
+    p.add_argument("--flip", action="store_true",
+                   help="un-mirror the camera: flip frames left-right BEFORE tracking and recording (use when "
+                        "your camera/driver delivers a mirrored picture; keeps left/right hand labels correct)")
     p.add_argument("--mirror", action="store_true", help="mirror the preview (display only; data stays unmirrored)")
     p.add_argument("--max-frames", type=int, help="stop after N processed frames")
     p.add_argument("--conf-threshold", type=float, default=0.5, help="visibility below this is 'low confidence'")
@@ -253,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
             hand_estimator = create_hand_estimator("synthetic" if args.estimator == "synthetic" else "mediapipe",
                                                    model_path=args.hand_model)
         source = open_source(camera=args.camera, video=args.video, backend=args.backend,
-                             width=args.width, height=args.height, fps=args.fps)
+                             width=args.width, height=args.height, fps=args.fps, flip=args.flip)
         runner = Runner(args, source, estimator, hand_estimator)
 
         def _on_sigint(signum: int, frame: object) -> None:

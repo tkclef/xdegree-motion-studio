@@ -36,6 +36,9 @@ Open the repo folder (**File → Open Folder**) and accept the recommended exten
 
 **No model yet?** Add `--estimator synthetic` to exercise the whole pipeline. It draws a **fake waving skeleton** that ignores the image. It is labelled "SYNTHETIC TEST DATA" on screen and in the session file.
 
+### Mirrored camera? (`--flip`)
+Some webcams or drivers deliver a mirrored (selfie-style) picture. Add `--flip` to un-mirror it **before** tracking and recording, so the saved data and the left/right hand labels are correct (`scripts\run_dev.ps1 --camera 0 --hands --flip`). The `m` key only mirrors the preview and never changes the data. Quick test: raise your **right** hand. In a correct (un-mirrored) picture it appears on the **left** side of the window and is tagged `R`.
+
 ### Finger tracking (`--hands`)
 ```powershell
 # one-time: download the hand model (see vision\models\README.md)

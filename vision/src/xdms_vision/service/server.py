@@ -18,7 +18,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .. import __version__
-from ..capture.sources import FrameSource, open_source, probe_cameras
+from ..capture.sources import FlipSource, FrameSource, open_source, probe_cameras
 from ..errors import XdmsError
 from ..pose.base import PoseEstimator
 from ..pose.hands import HandEstimator
@@ -294,6 +294,11 @@ class _Session:
             await asyncio.wait_for(self.writer.wait_closed(), 1.0)
 
     # -- command handlers -------------------------------------------------------------------------
+    def _open_source_blocking(self, spec: dict[str, Any]) -> FrameSource:
+        """Open the source (runs in a worker thread); wraps it to un-mirror frames when requested."""
+        src = self.srv.source_factory(spec)
+        return FlipSource(src) if spec.get("flip_horizontal") else src
+
     async def dispatch(self, msg: dict[str, Any]) -> bool:
         """Handle one validated message. Return False to close the connection."""
         t, seq, p = msg["type"], msg["seq"], msg["payload"]
@@ -338,7 +343,7 @@ class _Session:
         self.spec = None
         self.status("opening")
         try:
-            source = await self.loop.run_in_executor(None, self.srv.source_factory, spec)
+            source = await self.loop.run_in_executor(None, self._open_source_blocking, spec)
         except XdmsError:
             self.status("idle")
             raise
@@ -354,6 +359,8 @@ class _Session:
             payload["path_sha256"] = info.sha256
         if info.index is not None:
             payload["index"] = info.index
+        if info.extra.get("flipped_horizontal"):
+            payload["flipped_horizontal"] = True
         self.status("idle")
         self.send("source_info", payload, re=seq)
 
@@ -373,7 +380,7 @@ class _Session:
         hands: HandEstimator | None = None
         try:
             if self.source is None:  # a previous capture consumed (closed) the source: reopen it
-                self.source = await self.loop.run_in_executor(None, self.srv.source_factory, self.spec)
+                self.source = await self.loop.run_in_executor(None, self._open_source_blocking, self.spec)
             pose = await self.loop.run_in_executor(None, self.srv.pose_factory, p.get("model_variant", "full"))
             if want_hands and self.srv.hand_factory is not None:
                 hands = await self.loop.run_in_executor(None, self.srv.hand_factory)

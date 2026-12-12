@@ -51,6 +51,8 @@ class SourceInfo:
                                  "width": self.width, "height": self.height}
             if self.nominal_fps > 0:
                 d["nominal_fps"] = self.nominal_fps
+            if self.extra.get("flipped_horizontal"):
+                d["flipped_horizontal"] = True
             return d
         d = {"kind": "video", "path": self.path, "width": self.width, "height": self.height,
              "nominal_fps": self.nominal_fps}
@@ -58,6 +60,8 @@ class SourceInfo:
             d["sha256"] = self.sha256
         if self.frame_count is not None and self.frame_count >= 0:
             d["frame_count"] = self.frame_count
+        if self.extra.get("flipped_horizontal"):
+            d["flipped_horizontal"] = True
         return d
 
 
@@ -184,14 +188,41 @@ class CameraSource:
         self._cap.release()
 
 
+class FlipSource:
+    """Mirrors every frame left-right right after capture, BEFORE pose/hand inference and recording.
+
+    Use it when the camera or its driver delivers a mirrored (selfie-style) picture: the stored data and the
+    left/right hand labels are then correct. Frame indices, timestamps and source info are unchanged, and the
+    session manifest records ``flipped_horizontal: true``.
+    """
+
+    def __init__(self, inner: FrameSource) -> None:
+        self._inner = inner
+        self.info = inner.info
+        self.info.extra["flipped_horizontal"] = True
+
+    def read(self) -> Frame | None:
+        f = self._inner.read()
+        if f is None:
+            return None
+        return Frame(cv2.flip(f.image_bgr, 1), f.source_frame_index, f.t_capture_ns)
+
+    def close(self) -> None:
+        self._inner.close()
+
+
 def open_source(*, camera: int | None = None, video: str | None = None, backend: str = "any",
-                width: int | None = None, height: int | None = None, fps: float | None = None) -> FrameSource:
+                width: int | None = None, height: int | None = None, fps: float | None = None,
+                flip: bool = False) -> FrameSource:
     if (camera is None) == (video is None):
         raise ValueError("Specify exactly one of camera or video")
+    src: FrameSource
     if video is not None:
-        return VideoFileSource(video)
-    assert camera is not None
-    return CameraSource(camera, backend=backend, width=width, height=height, fps=fps)
+        src = VideoFileSource(video)
+    else:
+        assert camera is not None
+        src = CameraSource(camera, backend=backend, width=width, height=height, fps=fps)
+    return FlipSource(src) if flip else src
 
 
 def probe_cameras(max_index: int = 6, backend: str = "any") -> list[dict[str, Any]]:
